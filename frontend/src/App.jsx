@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
+
+const RESEARCH_URL =
+  'https://www.medrxiv.org/content/10.1101/2025.10.27.25338918v1'
 
 const outcomes = [
   { key: 'rightfn', label: 'Right femur' },
@@ -21,96 +24,176 @@ function App() {
   const [probabilities, setProbabilities] = useState(null)
   const [classifications, setClassifications] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
-
-  async function fetchPrediction() {
-    setErrorMessage(''); // Clear previous error message
-    try {
-      const response = await fetch('http://localhost:8000/predict', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          cutoff: cutoff,
-          age: age,
-          height: height,
-          weight: weight,
-          ...(menopauseAge.trim() !== ''
-          ? { menopause_age: menopauseAge }
-          : {}),
-        })
-      });
-
-      const result = await response.json();
-      if (!response.ok) {
-        const message = Array.isArray(result.error) ? result.error.join(', ') : result.error;
-        setErrorMessage(message || `Request failed (${response.status})`);
-        return;
-      }
-
-
-      setProbabilities(result.probabilities)
-      setClassifications(result.classifications)
-    } catch (error) {
-      console.error('Error fetching prediction:', error)
-      setErrorMessage(`Error fetching prediction: ${error.message}`);
+  useEffect(() => {
+    if (age === '' || height === '' || weight === '') {
+      return
     }
 
-  }
+    async function fetchPrediction() {
+      setErrorMessage('')
+      try {
+        const response = await fetch('http://localhost:8000/predict', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            cutoff,
+            age,
+            height,
+            weight,
+            ...(menopauseAge.trim() !== ''
+              ? { menopause_age: menopauseAge }
+              : {}),
+          }),
+        })
+
+        const result = await response.json()
+        if (!response.ok) {
+          const message = Array.isArray(result.error) ? result.error.join(', ') : result.error
+          setProbabilities(null)
+          setClassifications(null)
+          setErrorMessage(message || `Request failed (${response.status})`)
+          return
+        }
+
+        setProbabilities(result.probabilities)
+        setClassifications(result.classifications)
+      } catch (error) {
+        console.error('Error fetching prediction:', error)
+        setProbabilities(null)
+        setClassifications(null)
+        setErrorMessage(`Error fetching prediction: ${error.message}`)
+      }
+    }
+
+    fetchPrediction()
+  }, [age, height, weight, menopauseAge, cutoff])
 
   return (
-    <div>
-      <h1>Osteoporosis Model Explorer</h1>
-      <label>
-        Age:
-        <input type="number" value={age} onChange={(e) => setAge(e.target.value)} />
-      </label>
-      <br />
-      <label>
-        Height (cm):
-        <input type="number" value={height} onChange={(e) => setHeight(e.target.value)} />
-      </label>
-      <br />
-      <label>
-        Weight (kg):
-        <input type="number" value={weight} onChange={(e) => setWeight(e.target.value)} />
-      </label>
-      <br />
-      <label>
-        Menopause Age (optional):
-        <input type="number" value={menopauseAge} onChange={(e) => setMenopauseAge(e.target.value)} />
-      </label>
-      <br />
-      <label>
-        Cutoff:
-        <select value={cutoff} onChange={(e) => setCutoff(e.target.value)}>
-          <option value="sens90">Sensitivity 90%</option>
-          <option value="youden">Youden's Index</option>
-        </select>
-      </label>
-      <br />
-      <button onClick={fetchPrediction}>Fetch Prediction</button>
-      {probabilities && classifications && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Outcome</th>
-              <th scope="col">Probability</th>
-              <th scope="col">Classification</th>
-            </tr>
-          </thead>
-          <tbody>
-            {outcomes.map(({ key, label }) => (
-              <tr key={key}>
-                <th scope="row">{label}</th>
-                <td>{probabilities[key]?.[0]?.toFixed(2)}</td>
-                <td>{classifications[key]?.[0]}</td>
+    <div className="app">
+      <header className="app-header">
+        <h1>Osteoporosis Model Explorer</h1>
+        <p>Explore model predictions across eight skeletal sites from four patient characteristics.</p>
+      </header>
+
+      <div className="app-layout">
+        <section className="panel input-panel" aria-labelledby="input-heading">
+          <h2 id="input-heading">Patient inputs</h2>
+          <label>
+            <span><strong>Age</strong> (years)</span>
+            <input type="number" value={age} onChange={(e) => setAge(e.target.value)} />
+            <small className="input-hint">18–120 yrs</small>
+          </label>
+          <label>
+            <span><strong>Height</strong> (cm)</span>
+            <input type="number" value={height} onChange={(e) => setHeight(e.target.value)} />
+            <small className="input-hint">100–250 cm</small>
+          </label>
+          <label>
+            <span><strong>Weight</strong> (kg)</span>
+            <input type="number" value={weight} onChange={(e) => setWeight(e.target.value)} />
+            <small className="input-hint">30–300 kg</small>
+          </label>
+          <label>
+            <span><strong>Menopause age</strong> (optional)</span>
+            <input type="number" value={menopauseAge} onChange={(e) => setMenopauseAge(e.target.value)} />
+            <small className="input-hint">18–65 yrs</small>
+          </label>
+          <div>
+          <p className="cutoff-label">Screening threshold</p>
+          <div className="cutoff-options">
+            <button
+              type="button"
+              className={cutoff === 'sens90' ? 'cutoff-button selected' : 'cutoff-button'}
+              onClick={() => setCutoff('sens90')}
+            >
+              <strong>High sensitivity</strong>
+              <span>Catches about 9 in 10 cases. Flags more people.</span>
+            </button>
+
+            <button
+              type="button"
+              className={cutoff === 'youden' ? 'cutoff-button selected' : 'cutoff-button'}
+              onClick={() => setCutoff('youden')}
+            >
+              <strong>Balanced</strong>
+              <span>Youden's index. Fewer false alarms, more cases missed.</span>
+            </button>
+          </div>
+        </div>
+
+          {age && height && weight && errorMessage && <p className="error" role="alert">{errorMessage}</p>}
+        </section>
+
+        <section className="panel results-panel" aria-labelledby="results-heading">
+          <h2 id="results-heading">Results</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Outcome</th>
+                <th scope="col">Probability</th>
+                <th scope="col">Classification</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {errorMessage && <p style={{ color: 'red' }}>{errorMessage}</p>}
+            </thead>
+            <tbody>
+              {outcomes.map(({ key, label }) => (
+                <tr key={key}>
+                  <th scope="row">{label}</th>
+                  <td>{age && height && weight ? probabilities?.[key]?.[0]?.toFixed(2) ?? '—' : '—'}</td>
+                  <td>
+                    {age && height && weight
+                      ? classifications?.[key]?.[0] === 0
+                        ? 'Below threshold'
+                        : classifications?.[key]?.[0] === 1
+                          ? 'Above threshold'
+                          : '—'
+                      : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(!age || !height || !weight) && <p className="empty-hint">Enter age, height, and weight to see predictions.</p>}
+        </section>
+      </div>
+
+      <section className="panel about-panel" aria-labelledby="about-heading">
+        <h2 id="about-heading">About these results</h2>
+
+        <h3>Above or below threshold</h3>
+        <p>
+          Each outcome has its own model, which returns a probability between 0 and 1.
+          The screening threshold you choose sets the cutoff. A probability at or
+          above that outcome’s cutoff is labelled Above threshold; a probability
+          below it is labelled Below threshold.
+        </p>
+        <p>
+          <strong>Above threshold</strong> means the model estimates higher risk at
+          that site. It may help you decide whether to talk to a doctor about a bone
+          density (DXA) scan. <strong>Below threshold</strong> means lower estimated
+          risk; it does not rule anything out, because no cutoff catches every case.
+        </p>
+
+        <h3>About the models</h3>
+        <p>
+          Each outcome uses a logistic regression model based on age, height, BMI
+          (calculated from height and weight), and age at menopause. A separate model
+          is fitted for each of the eight outcomes.
+        </p>
+
+        <p>
+          <strong>Disclaimer:</strong> This is a research demo. These models do not
+          replace a DXA scan or clinical judgement.
+        </p>
+
+        <h3>Research</h3>
+        <p>
+          <a href={RESEARCH_URL} target="_blank" rel="noreferrer">
+            Read the research preprint
+          </a>
+        </p>
+      </section>
     </div>
   );
 }
