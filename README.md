@@ -90,7 +90,7 @@ Users enter their age, height, weight, and age at menopause through the web inte
 
 *Planned after November 29, 2026.*
 
-- [ ] Add one additional feature for the assignment on a separate branch:
+- [X] Add one additional feature for the assignment on a separate branch:
   - Screening-cutoff flag indicating when to consider DXA, or
   - A small model performance comparison table.
 - [ ] Build a comprehensive model performance page with AUC confidence intervals, calibration, and Brier scores.
