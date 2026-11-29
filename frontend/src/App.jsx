@@ -25,6 +25,7 @@ function App() {
   const [cutoff, setCutoff] = useState('sens90')
 
   const [probabilities, setProbabilities] = useState(null)
+  const [cutoffs, setCutoffs] = useState(null)
   const [classifications, setClassifications] = useState(null)
 
   const [errorMessage, setErrorMessage] = useState('')
@@ -61,6 +62,7 @@ function App() {
         if (!response.ok) {
           const message = Array.isArray(result.error) ? result.error.join(', ') : result.error
           setProbabilities(null)
+          setCutoffs(null)
           setClassifications(null)
           setErrorMessage(message || `Request failed (${response.status})`)
           return
@@ -68,10 +70,12 @@ function App() {
 
         setProbabilities(result.probabilities)
         setClassifications(result.classifications)
+        setCutoffs(result.cutoffs)
       } catch (error) {
         console.error('Error fetching prediction:', error)
         setProbabilities(null)
         setClassifications(null)
+        setCutoffs(null)
         setErrorMessage(`Error fetching prediction: ${error.message}`)
       }
     }
@@ -157,6 +161,7 @@ function App() {
               <tr>
                 <th scope="col">Outcome</th>
                 <th scope="col">Probability</th>
+                <th scope="col">Cutoff</th>
                 <th scope="col">Classification</th>
               </tr>
             </thead>
@@ -165,6 +170,7 @@ function App() {
                 <tr key={key}>
                   <th scope="row">{label}</th>
                   <td>{age && height && weight ? probabilities?.[key]?.[0]?.toFixed(2) ?? '—' : '—'}</td>
+                  <td>{age && height && weight ? cutoffs?.[key]?.[0]?.toFixed(2) ?? '—' : '—'}</td>
                   <td>
                     {age && height && weight
                       ? classifications?.[key]?.[0] === 0

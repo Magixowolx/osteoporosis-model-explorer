@@ -134,6 +134,7 @@ function(cutoff = "sens90", age = NULL, height = NULL, weight = NULL,
 
     list(
         probabilities = probabilities,
-        classifications = classifications
+        classifications = classifications,
+        cutoffs = cutoffs
     )
 }
