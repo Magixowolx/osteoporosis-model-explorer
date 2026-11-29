@@ -1,7 +1,9 @@
 library(here)
 library(jsonlite)
 
-#* Enable CORS for frontend requests
+# Permit browser requests during local development. Production deployments
+# should restrict this to the frontend's deployed origin.
+
 #* @filter cors
 cors <- function(req, res) {
     # use * to allow all origins during development
@@ -15,8 +17,9 @@ cors <- function(req, res) {
     plumber::forward()
 }
 # Load exported parameters aand metadata from JSON
-# JSON allows model information to be accessed independently
-# and not depend on serialized R model objects (.rds files)
+# JSON makes the exported coefficients and cutoffs independent of R's
+# serialized model-object format.
+
 bundle <- read_json(here("backend", "models", "lr_bundle.json"),
                     simplifyVector = FALSE)
 calculate_bmi <- function(height, weight) {
@@ -89,7 +92,6 @@ function(cutoff = "sens90", age = NULL, height = NULL, weight = NULL,
     }
 
     #exclude inputs that does not make sense for the model, throw error if any of these conditions are met
-    #later, send warning for inputs that are outside of the training data range, but still within a reasonable range
     if (age < 18 || age > 120) {
         res$status <- 400
         return(list(error = "Age must be between 18 and 120."));
@@ -111,11 +113,11 @@ function(cutoff = "sens90", age = NULL, height = NULL, weight = NULL,
         menopause_age <- bundle$menopause_age_fill;
     }
 
-    #calculate BMI from height and weight
+    # BMI is used instead of raw weight because that is how the model was trained.
     bmi <- calculate_bmi(height, weight)
     
     
-    # weight excluded because it exists in bmi, part of the model bundle
+    # The input bundle excludes weight, since weight is already represented by BMI.
     input_data <- data.frame(
         age = age,
         height = height,

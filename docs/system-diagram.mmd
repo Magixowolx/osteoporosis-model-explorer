@@ -1,0 +1,31 @@
+flowchart LR
+    subgraph Offline["Offline: model training (R / Python)"]
+        T1[("Research dataset")] --> T2["Fit 8 logistic regression models<br/>(rightfn, leftfn, ls1-ls4, ls, anydx)"]
+        T2 --> T3["Choose cutoffs per outcome<br/>(sens90, Youden)"]
+        T3 --> B[/"lr_bundle.json<br/>intercepts, coefficients,<br/>cutoffs, menopause_age_fill"/]
+    end
+
+    subgraph FE["Frontend: React + Vite (browser)"]
+        U(["User"]) --> F1["Enter age, height, weight,<br/>menopause age (optional),<br/>choose threshold"]
+        F1 --> F2{"Age, height, weight<br/>filled in?"}
+        F2 -- No --> F3["Show empty-state hint"]
+        F2 -- Yes --> F4["fetch POST /predict (JSON)"]
+        F9["Results table:<br/>probability + Above/Below threshold"]
+        F10["Error message"]
+        F9 --> N["About these results:<br/>explanation, limitations, disclaimer"]
+    end
+
+    subgraph BE["Backend: R Plumber API (localhost:8000)"]
+        P0["CORS filter"] --> P1{"Inputs numeric and<br/>within valid ranges?"}
+        P1 -- No --> P2["HTTP 400 + error message"]
+        P1 -- Yes --> P3["Fill missing menopause age<br/>with bundle default"]
+        P3 --> P4["Calculate BMI<br/>weight / (height in m)^2"]
+        P4 --> P5["Run 8 logistic models<br/>probability = 1 / (1 + e^-(b0 + b.x))"]
+        P5 --> P6["Compare each probability<br/>to its cutoff -> 0 / 1"]
+        P6 --> P7["Return probabilities +<br/>classifications (JSON)"]
+    end
+
+    B -. "loaded at startup" .-> P5
+    F4 --> P0
+    P2 --> F10
+    P7 --> F9

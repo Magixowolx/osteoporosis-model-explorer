@@ -4,6 +4,7 @@ import './App.css'
 const RESEARCH_URL =
   'https://www.medrxiv.org/content/10.1101/2025.10.27.25338918v1'
 
+// Each outcome has its own model, which returns a probability between 0 and 1.
 const outcomes = [
   { key: 'rightfn', label: 'Right femur' },
   { key: 'leftfn', label: 'Left femur' },
@@ -15,15 +16,20 @@ const outcomes = [
   { key: 'anydx', label: 'Any site' },
 ]
 
+
 function App() {
   const [age, setAge] = useState('')
   const [height, setHeight] = useState('')
   const [weight, setWeight] = useState('')
   const [menopauseAge, setMenopauseAge] = useState('')
   const [cutoff, setCutoff] = useState('sens90')
+
   const [probabilities, setProbabilities] = useState(null)
   const [classifications, setClassifications] = useState(null)
+
   const [errorMessage, setErrorMessage] = useState('')
+
+  // Recalculate after every relevant input change so the displayed results stay synchronized.
   useEffect(() => {
     if (age === '' || height === '' || weight === '') {
       return
@@ -42,6 +48,7 @@ function App() {
             age,
             height,
             weight,
+            // Only include menopause_age if it's not empty
             ...(menopauseAge.trim() !== ''
               ? { menopause_age: menopauseAge }
               : {}),
@@ -49,6 +56,8 @@ function App() {
         })
 
         const result = await response.json()
+
+      
         if (!response.ok) {
           const message = Array.isArray(result.error) ? result.error.join(', ') : result.error
           setProbabilities(null)
@@ -70,34 +79,49 @@ function App() {
     fetchPrediction()
   }, [age, height, weight, menopauseAge, cutoff])
 
+  
   return (
     <div className="app">
       <header className="app-header">
         <h1>Osteoporosis Model Explorer</h1>
         <p>Explore model predictions across eight skeletal sites from four patient characteristics.</p>
       </header>
-
+      
       <div className="app-layout">
         <section className="panel input-panel" aria-labelledby="input-heading">
           <h2 id="input-heading">Patient inputs</h2>
+          {/*Text inputs allow exact values outside arbitrary slider ranges.*/}
           <label>
-            <span><strong>Age</strong> (years)</span>
-            <input type="number" value={age} onChange={(e) => setAge(e.target.value)} />
+            <span><strong>Age</strong></span>
+            <div className="input-with-unit">
+              <input type="number" value={age} onChange={(e) => setAge(e.target.value)} />
+              <span className="input-unit">yrs</span>
+              
+            </div>
             <small className="input-hint">18–120 yrs</small>
           </label>
           <label>
-            <span><strong>Height</strong> (cm)</span>
-            <input type="number" value={height} onChange={(e) => setHeight(e.target.value)} />
+            <span><strong>Height</strong></span>
+            <div className="input-with-unit">
+              <input type="number" value={height} onChange={(e) => setHeight(e.target.value)} />
+              <span className="input-unit">cm</span>
+            </div>
             <small className="input-hint">100–250 cm</small>
           </label>
           <label>
-            <span><strong>Weight</strong> (kg)</span>
-            <input type="number" value={weight} onChange={(e) => setWeight(e.target.value)} />
+            <span><strong>Weight</strong></span>
+            <div className="input-with-unit">
+              <input type="number" value={weight} onChange={(e) => setWeight(e.target.value)} />
+              <span className="input-unit">kg</span>
+            </div>
             <small className="input-hint">30–300 kg</small>
           </label>
           <label>
             <span><strong>Menopause age</strong> (optional)</span>
-            <input type="number" value={menopauseAge} onChange={(e) => setMenopauseAge(e.target.value)} />
+            <div className="input-with-unit">
+              <input type="number" value={menopauseAge} onChange={(e) => setMenopauseAge(e.target.value)} />
+              <span className="input-unit">yrs</span>
+            </div>
             <small className="input-hint">18–65 yrs</small>
           </label>
           <div>

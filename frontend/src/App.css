@@ -87,6 +87,34 @@
   background: transparent;
   color: var(--text-h);
 }
+.input-panel .input-with-unit {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.input-panel .input-with-unit input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+}
+.input-panel .input-with-unit input:focus {
+  outline: none;
+}
+.input-panel .input-with-unit:focus-within {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
+.input-panel .input-unit {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-left: 1px solid var(--border);
+  background: #f1f1f1;
+  color: #555;
+  font-size: 14px;
+}
 .input-panel button {
   color: #000;
   background: #fff;
