@@ -3,3 +3,4 @@ install.packages(c(
   "jsonlite",
   "plumber"
 ))
+repos = "https://cloud.r-project.org"
